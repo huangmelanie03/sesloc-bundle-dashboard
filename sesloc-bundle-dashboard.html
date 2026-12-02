@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SESLOC Bundle Planning Dashboard</title>
+  <style>
+    :root { --ink:#0a3640; --muted:#60777d; --bg:#f3f7f6; --card:#ffffff; --teal:#16858d; --orange:#f58a3a; --navy:#1f4479; --line:#d9e5e3; --soft:#eaf3f1; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, Helvetica, sans-serif; background:#f7f9f8; color:var(--ink); }
+    main { max-width:1120px; margin:auto; padding:38px 28px 56px; }
+    .eyebrow { color:var(--orange); font-size:13px; font-weight:700; letter-spacing:.08em; }
+    h1 { margin:8px 0 8px; font-size:38px; line-height:1.08; }
+    .subtitle { margin:0; color:var(--muted); max-width:850px; font-size:18px; line-height:1.45; }
+    .notice { margin:24px 0; padding:12px 14px; border-left:5px solid var(--orange); background:#fff8f2; color:#67411f; font-size:14px; line-height:1.4; }
+    .layout { display:grid; grid-template-columns:350px 1fr; gap:24px; align-items:start; }
+    .panel, .metric, .bundle-card { background:var(--card); border:1px solid var(--line); border-radius:14px; }
+    .panel { padding:22px; }
+    h2 { margin:0 0 14px; font-size:20px; }
+    label { display:block; font-weight:700; font-size:14px; margin:16px 0 8px; }
+    select, input[type="range"] { width:100%; }
+    select { padding:10px; border:1px solid #b9cdca; border-radius:8px; font-size:15px; background:white; color:var(--ink); }
+    input[type="range"] { accent-color:var(--teal); }
+    .amount { display:flex; align-items:baseline; justify-content:space-between; margin:4px 0 8px; }
+    .amount strong { font-size:34px; color:var(--teal); }
+    .amount span { color:var(--muted); font-size:13px; }
+    .small { color:var(--muted); font-size:13px; line-height:1.45; margin:8px 0 0; }
+    .scenario-label { margin:20px 0 8px; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.06em; }
+    .scenarios { display:flex; gap:7px; }
+    .scenario { flex:1; padding:9px 5px; border:1px solid var(--line); border-radius:8px; background:#f7f9f8; color:var(--muted); cursor:pointer; font-size:12px; font-weight:700; }
+    .scenario.active { background:var(--ink); border-color:var(--ink); color:#fff; }
+    .logic { margin-top:20px; padding-top:18px; border-top:1px solid var(--line); }
+    .logic li { margin:8px 0; color:var(--muted); font-size:14px; line-height:1.35; }
+    .content { display:grid; gap:20px; }
+    .metrics { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+    .metric { padding:16px; min-height:128px; }
+    .metric .label { color:var(--muted); font-size:12px; font-weight:700; line-height:1.25; }
+    .metric .value { margin:12px 0 2px; font-size:29px; font-weight:700; }
+    .metric .detail { color:var(--muted); font-size:12px; line-height:1.35; }
+    .score { display:flex; gap:4px; margin:12px 0 7px; }
+    .score i { display:block; width:21px; height:8px; border-radius:5px; background:#dce8e6; }
+    .score i.on { background:var(--teal); }
+    .score.orange i.on { background:var(--orange); }
+    .bundle-card { padding:20px; }
+    .bundle-head { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; }
+    .bundle-head h2 { margin:0; }
+    .tag { background:var(--soft); color:var(--teal); border-radius:20px; padding:6px 10px; font-size:12px; font-weight:700; white-space:nowrap; }
+    .bundle-card p { color:var(--muted); margin:7px 0 18px; line-height:1.4; }
+    .bar-row { margin:14px 0; }
+    .bar-label { display:flex; justify-content:space-between; gap:12px; font-size:14px; margin-bottom:7px; }
+    .track { width:100%; height:10px; background:#e7efed; border-radius:12px; overflow:hidden; }
+    .fill { height:100%; border-radius:12px; background:var(--teal); transition:width .2s ease; }
+    .fill.cost { background:var(--orange); }
+    .comparison { overflow:auto; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { padding:12px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+    th { color:var(--muted); font-size:12px; letter-spacing:.02em; }
+    tr.selected { background:#eff8f7; }
+    .pill { display:inline-block; min-width:28px; text-align:center; padding:3px 7px; border-radius:12px; background:#edf3f2; font-weight:700; }
+    .footer { margin-top:22px; color:var(--muted); font-size:12px; line-height:1.45; }
+    @media (max-width:900px) { .layout { grid-template-columns:1fr; } .metrics { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:520px) { main { padding:24px 16px 40px; } h1 { font-size:30px; } .metrics { grid-template-columns:1fr; } .bundle-head { display:block; } .tag { display:inline-block; margin-top:8px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">SESLOC BUNDLE PLANNING TOOL</div>
+    <h1>Test the member value and cost trade-off</h1>
+    <p class="subtitle">Adjust the cash activation incentive to compare expected member value, SESLOC cost, compliance complexity, and implementation difficulty across the proposed student bundles.</p>
+    <div class="notice"><strong>Planning model only.</strong> The scores and results below are directional assumptions based on the proposed bundle concepts. SESLOC should replace them with product, finance, compliance, and pilot-conversion data before making an offer.</div>
+
+    <div class="layout">
+      <section class="panel" aria-label="Scenario controls">
+        <h2>Scenario controls</h2>
+        <label for="bundle">Bundle</label>
+        <select id="bundle">
+          <option value="firstStart">First Start</option>
+          <option value="earnGo">Earn &amp; Go</option>
+          <option value="welcome">Welcome Essentials</option>
+          <option value="firstPaycheck" selected>First Paycheck</option>
+          <option value="connected">Your Money, Connected</option>
+        </select>
+
+        <div class="scenario-label">QUICK CASHBACK SCENARIOS</div>
+        <div class="scenarios" aria-label="Quick cashback scenarios">
+          <button class="scenario" data-cash="50" type="button">Low<br>$50</button>
+          <button class="scenario active" data-cash="100" type="button">Mid<br>$100</button>
+          <button class="scenario" data-cash="150" type="button">High<br>$150</button>
+        </div>
+
+        <label for="cashback">Cash activation incentive</label>
+        <div class="amount"><strong id="cashValue">$100</strong><span>per qualifying member</span></div>
+        <input id="cashback" type="range" min="0" max="200" value="100" step="25" aria-label="Cash activation incentive">
+        <p class="small">Assumes payment only after the member completes the bundle's qualifying activity, such as direct deposit, savings milestone, or recurring savings setup.</p>
+
+        <div class="logic">
+          <h2>Model assumptions</h2>
+          <ul>
+            <li>Comparison uses a cohort of 100 funded, qualifying members.</li>
+            <li>Bonus attainment varies by bundle because qualifying actions differ.</li>
+            <li>Member-value scores reflect relevance, activation support, and the incentive's likely effect, not a forecast of revenue.</li>
+            <li>Compliance and implementation scores use a 1–5 scale, where 5 means more complex or difficult.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="content" aria-live="polite">
+        <div class="metrics">
+          <div class="metric"><div class="label">Expected member value</div><div class="value" id="memberScore">84 / 100</div><div class="detail" id="memberDetail">High relevance for career starters</div></div>
+          <div class="metric"><div class="label">SESLOC incentive cost</div><div class="value" id="costValue">$6,500</div><div class="detail" id="costDetail">per 100 qualifying members</div></div>
+          <div class="metric"><div class="label">Compliance complexity</div><div class="score orange" id="complianceScore" aria-label="Compliance complexity score"></div><div class="detail" id="complianceDetail">Incentive terms and disclosures</div></div>
+          <div class="metric"><div class="label">Implementation difficulty</div><div class="score" id="implementationScore" aria-label="Implementation difficulty score"></div><div class="detail" id="implementationDetail">Switching and payroll workflow</div></div>
+        </div>
+
+        <section class="bundle-card" aria-label="Selected bundle results">
+          <div class="bundle-head"><div><h2 id="bundleName">First Paycheck</h2><p id="bundleDescription">Career launch students moving income and recurring bills.</p></div><span class="tag" id="momentTag">CAREER LAUNCH</span></div>
+          <div class="bar-row"><div class="bar-label"><span>Expected member value</span><strong id="memberBarLabel">84 / 100</strong></div><div class="track"><div class="fill" id="memberBar" style="width:84%"></div></div></div>
+          <div class="bar-row"><div class="bar-label"><span>Incentive cost relative to $200 maximum</span><strong id="costBarLabel">$6,500 / $20,000</strong></div><div class="track"><div class="fill cost" id="costBar" style="width:33%"></div></div></div>
+          <p class="small" id="recommendation">Recommended test: tie the incentive to two qualifying payroll deposits and pair it with guided direct-deposit and autopay switching.</p>
+        </section>
+
+        <section class="bundle-card comparison" aria-label="Bundle comparison">
+          <h2>All-bundle comparison at the selected incentive</h2>
+          <table>
+            <thead><tr><th>Bundle</th><th>Member value</th><th>Cost / 100</th><th>Compliance</th><th>Implementation</th></tr></thead>
+            <tbody id="comparisonRows"></tbody>
+          </table>
+        </section>
+      </section>
+    </div>
+    <p class="footer">Source inputs: SESLOC G2 bundle concepts. Verified current product features should remain distinct from proposed incentives and app improvements. Update the assumptions in the script after SESLOC confirms offer terms, budgets, and qualifying criteria.</p>
+  </main>
+
+  <script>
+    const bundles = {
+      firstStart: { name:'First Start', moment:'FIRST INDEPENDENT ACCOUNT', base:62, uplift:18, attainment:.55, compliance:3, implementation:2, detail:'Family-connected students and first-time independent bankers', description:'Daily expenses, a safety cushion, and family guidance.', recommendation:'Recommended test: pay a savings milestone bonus after the member saves and maintains a defined balance. Confirm holding period and eligibility.' },
+      earnGo: { name:'Earn & Go', moment:'WORKING COMMUTER', base:72, uplift:20, attainment:.70, compliance:4, implementation:3, detail:'Working students balancing paychecks and transportation', description:'Transportation costs, repair savings, and paycheck tools.', recommendation:'Recommended test: pay after two qualifying payroll deposits and pair it with a car-cost review. Confirm auto, partner, and bonus terms.' },
+      welcome: { name:'Welcome Essentials', moment:'NEW TO U.S. BANKING', base:64, uplift:10, attainment:.35, compliance:5, implementation:4, detail:'Students learning U.S. banking and eligibility requirements', description:'Clear onboarding, bilingual support, and confident account use.', recommendation:'Recommended test: prioritize a welcome appointment and translated onboarding. A cash incentive requires careful eligibility and documentation review.' },
+      firstPaycheck: { name:'First Paycheck', moment:'CAREER LAUNCH', base:74, uplift:25, attainment:.65, compliance:4, implementation:4, detail:'Career starters organizing professional income', description:'Direct deposit, recurring bills, and relocation savings.', recommendation:'Recommended test: tie the incentive to two qualifying payroll deposits and pair it with guided direct-deposit and autopay switching.' },
+      connected: { name:'Your Money, Connected', moment:'DIGITAL OPTIMIZER', base:68, uplift:12, attainment:.45, compliance:3, implementation:4, detail:'Students managing multiple accounts and bills', description:'Linked accounts, transfers, savings goals, and financial review.', recommendation:'Recommended test: use a recurring-savings match with a defined holding period. Validate savings-rate and vendor capabilities first.' }
+    };
+    const $ = id => document.getElementById(id);
+    const makeScore = (target, value, colorClass='') => { target.className='score ' + colorClass; target.innerHTML=''; for(let i=1;i<=5;i++){ const dot=document.createElement('i'); if(i<=value) dot.className='on'; target.appendChild(dot); } };
+    const money = n => n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+    const calculate = (b, cash) => {
+      const incentiveEffect = b.uplift * (1 - Math.exp(-cash / 75));
+      const memberValue = Math.min(100, Math.round(b.base + incentiveEffect));
+      const cost = Math.round(cash * b.attainment * 100);
+      const compliance = Math.min(5, b.compliance + (cash >= 150 ? 1 : 0));
+      return {memberValue, cost, compliance, implementation:b.implementation};
+    };
+    const update = () => {
+      const key = $('bundle').value;
+      const cash = Number($('cashback').value);
+      const b = bundles[key];
+      const r = calculate(b,cash);
+      $('cashValue').textContent = money(cash);
+      $('memberScore').textContent = r.memberValue + ' / 100';
+      $('memberDetail').textContent = b.detail;
+      $('costValue').textContent = money(r.cost);
+      $('costDetail').textContent = 'per 100 funded, qualifying members';
+      makeScore($('complianceScore'),r.compliance,'orange');
+      makeScore($('implementationScore'),r.implementation);
+      $('complianceDetail').textContent = r.compliance >= 5 ? 'High: eligibility and offer review' : 'Offer terms and disclosures';
+      $('implementationDetail').textContent = r.implementation >= 4 ? 'Requires workflow or vendor support' : 'Can use mostly existing services';
+      $('bundleName').textContent = b.name;
+      $('bundleDescription').textContent = b.description;
+      $('momentTag').textContent = b.moment;
+      $('memberBarLabel').textContent = r.memberValue + ' / 100';
+      $('memberBar').style.width = r.memberValue + '%';
+      $('costBarLabel').textContent = money(r.cost) + ' / ' + money(20000);
+      $('costBar').style.width = Math.min(100,(r.cost/20000)*100) + '%';
+      $('recommendation').textContent = b.recommendation;
+      document.querySelectorAll('.scenario').forEach(button => button.classList.toggle('active', Number(button.dataset.cash) === cash));
+      const rows = Object.entries(bundles).map(([id,item]) => {
+        const x=calculate(item,cash); const cls=id===key?' class="selected"':'';
+        return `<tr${cls}><td><strong>${item.name}</strong></td><td>${x.memberValue} / 100</td><td>${money(x.cost)}</td><td><span class="pill">${x.compliance}/5</span></td><td><span class="pill">${x.implementation}/5</span></td></tr>`;
+      }).join('');
+      $('comparisonRows').innerHTML=rows;
+    };
+    $('bundle').addEventListener('change',update);
+    $('cashback').addEventListener('input',update);
+    document.querySelectorAll('.scenario').forEach(button => button.addEventListener('click', () => {
+      $('cashback').value = button.dataset.cash;
+      update();
+    }));
+    update();
+  </script>
+</body>
+</html>
